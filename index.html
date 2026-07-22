@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Accumulative Timer</title>
+  <link rel="manifest" href="/manifest.json" />
+  <style>
+    :root { --bg:#1c1c1e; --fg:#fff; --accent:#34c759; --danger:#ff3b30; --muted:#8e8e93; }
+    html,body { height:100%; margin:0; background:var(--bg); color:var(--fg); font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial; -webkit-font-smoothing:antialiased; }
+    .wrap { min-height:100%; display:flex; align-items:center; justify-content:center; padding:24px; box-sizing:border-box; }
+    .card { text-align:center; width:100%; max-width:520px; }
+    .display { font-size:72px; font-weight:600; font-variant-numeric:tabular-nums; margin-bottom:28px; }
+    .buttons { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; }
+    button { min-width:100px; height:96px; border-radius:20px; border:0; font-size:18px; font-weight:600; color:var(--fg); padding:8px 12px; -webkit-tap-highlight-color:transparent; }
+    .btn-start { background:var(--accent); }
+    .btn-stop  { background:var(--danger); }
+    .btn-reset { background:var(--muted); color:#000; }
+    .small { font-size:14px; opacity:.85; margin-top:12px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card" role="application" aria-label="Accumulative timer">
+      <div id="timeDisplay" class="display">00:00</div>
+      <div class="buttons">
+        <button id="startStopBtn" class="btn-start" aria-pressed="false">Start</button>
+        <button id="resetBtn" class="btn-reset">Reset</button>
+      </div>
+      <div class="small">Tap Share → Add to Home Screen to install as an app.</div>
+    </div>
+  </div>
+
+  <script>
+    // Keys in localStorage
+    const KEY_ACC = 'accSeconds';           // integer: accumulated seconds when NOT running
+    const KEY_RUNNING_SINCE = 'runningSince'; // ISO timestamp string when timer started, null if stopped
+
+    const display = document.getElementById('timeDisplay');
+    const startStopBtn = document.getElementById('startStopBtn');
+    const resetBtn = document.getElementById('resetBtn');
+
+    // Read saved state
+    let accSeconds = parseInt(localStorage.getItem(KEY_ACC) || '0', 10);
+    let runningSince = localStorage.getItem(KEY_RUNNING_SINCE); // timestamp string or null
+    let tickTimer = null;
+
+    // Helpers
+    function formatTime(totalSeconds) {
+      totalSeconds = Math.max(0, Math.floor(totalSeconds));
+      const hrs = Math.floor(totalSeconds / 3600);
+      const mins = Math.floor((totalSeconds % 3600) / 60);
+      const secs = totalSeconds % 60;
+      if (hrs > 0) return `${String(hrs).padStart(2,'0')}:${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}`;
+      return `${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}`;
+    }
+
+    function getCurrentTotalSeconds() {
+      if (runningSince) {
+        const started = Date.parse(runningSince);
+        const now = Date.now();
+        const delta = Math.floor((now - started) / 1000);
+        return accSeconds + delta;
+      } else {
+        return accSeconds;
+      }
+    }
+
+    function updateDisplay() {
+      display.textContent = formatTime(getCurrentTotalSeconds());
+    }
+
+    function startTicking() {
+      stopTicking();
+      tickTimer = setInterval(updateDisplay, 500); // 500ms keeps UI snappy; compute time from timestamps
+    }
+
+    function stopTicking() {
+      if (tickTimer) {
+        clearInterval(tickTimer);
+        tickTimer = null;
+      }
+    }
+
+    function startTimer() {
+      if (!runningSince) {
+        runningSince = new Date().toISOString();
+        localStorage.setItem(KEY_RUNNING_SINCE, runningSince);
+      }
+      startStopBtn.textContent = 'Stop';
+      startStopBtn.classList.remove('btn-start');
+      startStopBtn.classList.add('btn-stop');
+      startStopBtn.setAttribute('aria-pressed','true');
+      startTicking();
+      updateDisplay();
+    }
+
+    function stopTimer() {
+      if (runningSince) {
+        // accumulate seconds up to now
+        const started = Date.parse(runningSince);
+        const delta = Math.floor((Date.now() - started) / 1000);
+        accSeconds = accSeconds + delta;
+        localStorage.setItem(KEY_ACC, String(accSeconds));
+        localStorage.removeItem(KEY_RUNNING_SINCE);
+        runningSince = null;
+      }
+      startStopBtn.textContent = 'Start';
+      startStopBtn.classList.remove('btn-stop');
+      startStopBtn.classList.add('btn-start');
+      startStopBtn.setAttribute('aria-pressed','false');
+      stopTicking();
+      updateDisplay();
+    }
+
+    function resetTimer() {
+      accSeconds = 0;
+      localStorage.setItem(KEY_ACC, '0');
+      localStorage.removeItem(KEY_RUNNING_SINCE);
+      runningSince = null;
+      stopTicking();
+      startStopBtn.textContent = 'Start';
+      startStopBtn.classList.remove('btn-stop');
+      startStopBtn.classList.add('btn-start');
+      startStopBtn.setAttribute('aria-pressed','false');
+      updateDisplay();
+    }
+
+    // Event handlers
+    startStopBtn.addEventListener('click', () => {
+      if (runningSince) stopTimer(); else startTimer();
+    });
+
+    resetBtn.addEventListener('click', () => {
+      const ok = confirm('Reset timer to zero?');
+      if (ok) resetTimer();
+    });
+
+    // Visibility handling: update display when page becomes visible
+    document.addEventListener('visibilitychange', () => {
+      updateDisplay();
+      // If we are running and visible, ensure tick running
+      if (runningSince && !tickTimer && document.visibilityState === 'visible') startTicking();
+      if (!runningSince) stopTicking();
+    });
+
+    // Initialize
+    updateDisplay();
+    if (runningSince) startTicking();
+  </script>
+</body>
+</html>
