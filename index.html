@@ -10,42 +10,109 @@
   <style>
     :root { --bg:#1c1c1e; --fg:#fff; --accent:#34c759; --danger:#ff3b30; --muted:#8e8e93; }
     html,body { height:100%; margin:0; background:var(--bg); color:var(--fg); font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial; -webkit-font-smoothing:antialiased; }
-    .wrap { min-height:100%; display:flex; align-items:center; justify-content:center; padding:24px; box-sizing:border-box; }
+    .wrap { min-height:100%; display:flex; align-items:center; justify-content:center; padding:24px; box-sizing:border-box; position:relative; }
     .card { text-align:center; width:100%; max-width:520px; }
     .display { font-size:72px; font-weight:600; font-variant-numeric:tabular-nums; margin-bottom:28px; }
+
+    /* Larger, more rounded buttons */
     .buttons { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; }
-    button { min-width:100px; height:96px; border-radius:20px; border:0; font-size:18px; font-weight:600; color:var(--fg); padding:8px 12px; -webkit-tap-highlight-color:transparent; }
+    button { min-width:120px; height:96px; border-radius:22px; border:0; font-size:18px; font-weight:700; color:var(--fg); padding:8px 12px; -webkit-tap-highlight-color:transparent; box-shadow: 0 6px 12px rgba(0,0,0,0.25); }
     .btn-start { background:var(--accent); }
     .btn-stop  { background:var(--danger); }
     .btn-reset { background:var(--muted); color:#000; }
-    .small { font-size:14px; opacity:.85; margin-top:12px; }
+
+    .small { font-size:14px; opacity:.9; margin-top:12px; }
+
+    /* Settings gear */
+    .gear { position:absolute; top:18px; right:18px; width:44px; height:44px; display:flex; align-items:center; justify-content:center; background:rgba(255,255,255,0.03); border-radius:12px; }
+    .gear button { background:transparent; border:0; color:var(--fg); font-size:20px; }
+
+    /* Modal */
+    .modal-backdrop { position:fixed; inset:0; background:rgba(0,0,0,0.5); display:none; align-items:center; justify-content:center; z-index:1000; }
+    .modal { background: #fff; color:#000; width:92%; max-width:420px; border-radius:12px; padding:18px; box-sizing:border-box; }
+    .modal h3 { margin:0 0 12px 0; font-size:18px; }
+    .modal .row { display:flex; align-items:center; gap:12px; margin-bottom:12px; }
+    .modal label { flex:1; }
+    .modal input[type="color"] { width:56px; height:36px; border:0; background:none; }
+    .modal .close { margin-left:auto; background:#eee; border-radius:8px; padding:6px 10px; }
+
+    /* small screens tweak */
+    @media (max-width:420px) {
+      .display { font-size:64px; }
+      button { min-width:110px; height:86px; }
+    }
   </style>
 </head>
 <body>
   <div class="wrap">
     <div class="card" role="application" aria-label="Accumulative timer">
       <div id="timeDisplay" class="display">00:00</div>
+
+      <!-- Buttons: swapped order (Reset left, Start right) -->
       <div class="buttons">
-        <button id="startStopBtn" class="btn-start" aria-pressed="false">Start</button>
         <button id="resetBtn" class="btn-reset">Reset</button>
+        <button id="startStopBtn" class="btn-start" aria-pressed="false">Start</button>
       </div>
       <div class="small">Tap Share → Add to Home Screen to install as an app.</div>
+    </div>
+
+    <!-- Settings gear (top-right) -->
+    <div class="gear" aria-hidden="false">
+      <button id="openSettings" aria-label="Settings">⚙️</button>
+    </div>
+
+    <!-- Settings modal -->
+    <div id="modalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true">
+      <div class="modal" role="document">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <h3>設定</h3>
+          <button id="closeSettings" class="close">關閉</button>
+        </div>
+
+        <div class="row">
+          <label for="colorPicker">主要顏色</label>
+          <input id="colorPicker" type="color" value="#34c759" aria-label="Primary color picker" />
+        </div>
+
+        <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:8px;">
+          <button id="saveSettings">儲存</button>
+          <button id="resetSettings">還原</button>
+        </div>
+      </div>
     </div>
   </div>
 
   <script>
     // Keys in localStorage
-    const KEY_ACC = 'accSeconds';           // integer: accumulated seconds when NOT running
-    const KEY_RUNNING_SINCE = 'runningSince'; // ISO timestamp string when timer started, null if stopped
+    const KEY_ACC = 'accSeconds';
+    const KEY_RUNNING_SINCE = 'runningSince';
+    const KEY_ACCENT = 'accentColor';
 
     const display = document.getElementById('timeDisplay');
     const startStopBtn = document.getElementById('startStopBtn');
     const resetBtn = document.getElementById('resetBtn');
 
+    // Settings UI
+    const openSettings = document.getElementById('openSettings');
+    const modalBackdrop = document.getElementById('modalBackdrop');
+    const closeSettings = document.getElementById('closeSettings');
+    const colorPicker = document.getElementById('colorPicker');
+    const saveSettings = document.getElementById('saveSettings');
+    const resetSettings = document.getElementById('resetSettings');
+
     // Read saved state
     let accSeconds = parseInt(localStorage.getItem(KEY_ACC) || '0', 10);
-    let runningSince = localStorage.getItem(KEY_RUNNING_SINCE); // timestamp string or null
+    let runningSince = localStorage.getItem(KEY_RUNNING_SINCE);
     let tickTimer = null;
+
+    // Load accent color from localStorage
+    function applyAccentFromStorage() {
+      const stored = localStorage.getItem(KEY_ACCENT);
+      const accent = stored || getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#34c759';
+      document.documentElement.style.setProperty('--accent', accent);
+      colorPicker.value = accent;
+    }
+    applyAccentFromStorage();
 
     // Helpers
     function formatTime(totalSeconds) {
@@ -74,7 +141,7 @@
 
     function startTicking() {
       stopTicking();
-      tickTimer = setInterval(updateDisplay, 500); // 500ms keeps UI snappy; compute time from timestamps
+      tickTimer = setInterval(updateDisplay, 500);
     }
 
     function stopTicking() {
@@ -99,7 +166,6 @@
 
     function stopTimer() {
       if (runningSince) {
-        // accumulate seconds up to now
         const started = Date.parse(runningSince);
         const delta = Math.floor((Date.now() - started) / 1000);
         accSeconds = accSeconds + delta;
@@ -138,10 +204,30 @@
       if (ok) resetTimer();
     });
 
-    // Visibility handling: update display when page becomes visible
+    // Settings modal handlers
+    openSettings.addEventListener('click', () => {
+      applyAccentFromStorage();
+      modalBackdrop.style.display = 'flex';
+    });
+    closeSettings.addEventListener('click', () => { modalBackdrop.style.display = 'none'; });
+    modalBackdrop.addEventListener('click', (e) => { if (e.target === modalBackdrop) modalBackdrop.style.display = 'none'; });
+
+    saveSettings.addEventListener('click', () => {
+      const color = colorPicker.value || '#34c759';
+      localStorage.setItem(KEY_ACCENT, color);
+      document.documentElement.style.setProperty('--accent', color);
+      modalBackdrop.style.display = 'none';
+    });
+
+    resetSettings.addEventListener('click', () => {
+      localStorage.removeItem(KEY_ACCENT);
+      document.documentElement.style.setProperty('--accent', '#34c759');
+      colorPicker.value = '#34c759';
+    });
+
+    // Visibility handling
     document.addEventListener('visibilitychange', () => {
       updateDisplay();
-      // If we are running and visible, ensure tick running
       if (runningSince && !tickTimer && document.visibilityState === 'visible') startTicking();
       if (!runningSince) stopTicking();
     });
