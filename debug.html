@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>緒 — Debug</title>
+  <style>
+    body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial;margin:18px;color:#111}
+    pre{background:#f6f7f8;border:1px solid #e1e4e8;padding:12px;border-radius:8px;overflow:auto}
+    button{padding:8px 12px;border-radius:8px;border:1px solid #ccc;background:#fff;margin-right:8px}
+    .ok{color:green}
+    .bad{color:red}
+    .row{margin-bottom:12px}
+  </style>
+</head>
+<body>
+  <h1>緒 — Debug 檢查器</h1>
+  <p>使用說明：在 Safari 或已安裝的主畫面 App 中開啟此頁，點「執行診斷」，把結果貼回來給我。我會根據輸出快速定位問題。</p>
+
+  <div class="row">
+    <button id="run">執行診斷</button>
+    <button id="copy">複製結果</button>
+    <button id="reload">重新整理</button>
+  </div>
+
+  <h2>結果（JSON）</h2>
+  <pre id="out">按「執行診斷」開始...</pre>
+
+  <h2>檢查項目</h2>
+  <ul>
+    <li>localStorage：bgColor / leftButtonColor / rightButtonColor</li>
+    <li>CSS 變數：--bg / --left-btn / --right-btn</li>
+    <li>Computed styles：root, body, #leftBtn, #rightBtn 的 background-color</li>
+    <li>pre-injected style：檢查 &lt;style id="precolor-inline-injected"&gt;</li>
+    <li>manifest：抓取 manifest URL（head link rel=manifest）並顯示內容</li>
+    <li>icons：從 manifest 讀取 icons 並嘗試 fetch 每個 icon，顯示 HTTP 狀態與 Content-Type</li>
+  </ul>
+
+  <script>
+    async function runDiagnostics(){
+      const outEl = document.getElementById('out');
+      function safeGet(k){ try { return localStorage.getItem(k); } catch(e) { return null; } }
+      const keys = ['bgColor','leftButtonColor','rightButtonColor'];
+      const local = {};
+      keys.forEach(k=> local[k] = safeGet(k));
+
+      const cs = getComputedStyle(document.documentElement);
+      const bodyCs = getComputedStyle(document.body);
+      const leftEl = document.getElementById('leftBtn');
+      const rightEl = document.getElementById('rightBtn');
+      const leftCs = leftEl ? getComputedStyle(leftEl) : null;
+      const rightCs = rightEl ? getComputedStyle(rightEl) : null;
+
+      const preStyle = !!document.getElementById('precolor-inline-injected');
+      const manifestLinkEl = document.querySelector('link[rel="manifest"]');
+      const manifestHref = manifestLinkEl ? manifestLinkEl.getAttribute('href') : null;
+      const manifestFetchHref = manifestHref ? (manifestHref + (manifestHref.includes('?') ? '&' : '?') + 'debug_ts=' + Date.now()) : null;
+
+      const result = {
+        timestamp: (new Date()).toISOString(),
+        environment: {
+          userAgent: navigator.userAgent,
+          standalone: (window.matchMedia('(display-mode: standalone)').matches) || (window.navigator.standalone === true),
+        },
+        localStorage: local,
+        cssVars: {
+          '--bg': cs.getPropertyValue('--bg').trim(),
+          '--left-btn': cs.getPropertyValue('--left-btn').trim(),
+          '--right-btn': cs.getPropertyValue('--right-btn').trim()
+        },
+        computed: {
+          rootBg: cs.backgroundColor,
+          bodyBg: bodyCs.backgroundColor,
+          leftBtnBg: leftCs ? leftCs.backgroundColor : null,
+          rightBtnBg: rightCs ? rightCs.backgroundColor : null
+        },
+        preStyleInjected: preStyle,
+        manifest: {
+          hrefAttr: manifestHref,
+          fetchHref: manifestFetchHref,
+          ok: null,
+          status: null,
+          json: null,
+          icons: []
+        },
+        errors: []
+      };
+
+      outEl.textContent = '正在抓取 manifest...\n(若遇到 CORS 或 404，會在下方顯示)';
+
+      if (manifestFetchHref) {
+        try {
+          const r = await fetch(manifestFetchHref, {cache: 'no-store'});
+          result.manifest.ok = r.ok;
+          result.manifest.status = r.status;
+          try { result.manifest.json = await r.json(); } catch(e){ result.manifest.json = null; result.errors.push('manifest json parse failed: '+(e && e.message)); }
+          // if we have icons in manifest, try to fetch them
+          const icons = (result.manifest.json && result.manifest.json.icons) || [];
+          for (let i=0;i<icons.length;i++){
+            const icon = icons[i];
+            const src = icon.src || icon['src'];
+            const abs = src && (src.startsWith('http') ? src : new URL(src, location.origin).href);
+            try {
+              const ri = await fetch(abs, {method:'GET', cache:'no-store'});
+              result.manifest.icons.push({src:abs, ok:ri.ok, status:ri.status, contentType:ri.headers.get('content-type')});
+            } catch(e){ result.manifest.icons.push({src:abs, ok:false, error: e && e.message}); }
+          }
+        } catch(e){ result.manifest.ok = false; result.errors.push('fetch manifest failed: '+(e && e.message)); }
+      } else {
+        result.manifest.ok = false;
+        result.errors.push('no manifest link found in head');
+      }
+
+      outEl.textContent = JSON.stringify(result, null, 2);
+      window._lastDebug = result;
+      return result;
+    }
+
+    document.getElementById('run').addEventListener('click', async ()=>{
+      document.getElementById('out').textContent = '執行中...';
+      try { await runDiagnostics(); } catch(e){ document.getElementById('out').textContent = '診斷失敗: '+(e && e.message); }
+    });
+
+    document.getElementById('copy').addEventListener('click', ()=>{
+      if (window._lastDebug) {
+        navigator.clipboard.writeText(JSON.stringify(window._lastDebug, null, 2)).then(()=>{ alert('已複製到剪貼簿'); }).catch(e=>{ alert('複製失敗: '+(e && e.message)); });
+      } else { alert('請先執行診斷'); }
+    });
+
+    document.getElementById('reload').addEventListener('click', ()=> location.reload());
+  </script>
+</body>
+</html>
