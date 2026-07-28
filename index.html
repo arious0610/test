@@ -144,10 +144,10 @@
       document.documentElement.style.setProperty('--left-btn', left);
       document.documentElement.style.setProperty('--right-btn', right);
       // also set inline styles for root/body and buttons to bypass some PWA caching issues
-      document.documentElement.style.backgroundColor = bg;
-      document.body.style.backgroundColor = bg;
-      leftBtn.style.backgroundColor = left;
-      rightBtn.style.backgroundColor = right;
+      document.documentElement.style.setProperty('background-color', bg, 'important');
+      document.body.style.setProperty('background-color', bg, 'important');
+      leftBtn.style.setProperty('background-color', left, 'important');
+      rightBtn.style.setProperty('background-color', right, 'important');
       // update pickers
       try { bgColorPicker.value = bg; } catch(e){}
       try { leftColorPicker.value = left; } catch(e){}
@@ -245,12 +245,12 @@
         rightBtn.classList.remove('btn-start');
         rightBtn.classList.add('btn-stop');
         // stop state uses danger color
-        rightBtn.style.backgroundColor = getComputedStyle(document.documentElement).getPropertyValue('--danger') || '#ff3b30';
+        rightBtn.style.setProperty('background-color', getComputedStyle(document.documentElement).getPropertyValue('--danger') || '#ff3b30', 'important');
       } else {
         rightBtn.textContent = '開始';
         rightBtn.classList.remove('btn-stop');
         rightBtn.classList.add('btn-start');
-        rightBtn.style.backgroundColor = rightColor;
+        rightBtn.style.setProperty('background-color', rightColor, 'important');
       }
 
       // Left button: 分圈 (running) / 重置 (stopped & has time) / disabled (stopped & zero)
@@ -259,19 +259,19 @@
         leftBtn.classList.remove('btn-disabled');
         leftBtn.classList.add('btn-lap');
         leftBtn.disabled = false;
-        leftBtn.style.backgroundColor = leftColor;
+        leftBtn.style.setProperty('background-color', leftColor, 'important');
       } else {
         if (accSeconds > 0) {
           leftBtn.textContent = '重置';
           leftBtn.classList.remove('btn-disabled');
           leftBtn.classList.add('btn-reset');
           leftBtn.disabled = false;
-          leftBtn.style.backgroundColor = leftColor;
+          leftBtn.style.setProperty('background-color', leftColor, 'important');
         } else {
           leftBtn.textContent = '分圈';
           leftBtn.classList.add('btn-disabled');
           leftBtn.disabled = true;
-          leftBtn.style.backgroundColor = leftColor;
+          leftBtn.style.setProperty('background-color', leftColor, 'important');
         }
       }
     }
@@ -354,11 +354,11 @@
       document.documentElement.style.setProperty('--left-btn', left);
       document.documentElement.style.setProperty('--right-btn', right);
       // apply inline styles as well to ensure PWA instances update
-      document.documentElement.style.backgroundColor = bg;
-      document.body.style.backgroundColor = bg;
-      leftBtn.style.backgroundColor = left;
+      document.documentElement.style.setProperty('background-color', bg, 'important');
+      document.body.style.setProperty('background-color', bg, 'important');
+      leftBtn.style.setProperty('background-color', left, 'important');
       // only set rightBtn background if not running (stop uses danger color)
-      if (!runningSince) rightBtn.style.backgroundColor = right;
+      if (!runningSince) rightBtn.style.setProperty('background-color', right, 'important');
       modalBackdrop.style.display = 'none';
       updateButtons();
     });
@@ -369,10 +369,10 @@
       document.documentElement.style.setProperty('--bg', '#1c1c1e');
       document.documentElement.style.setProperty('--left-btn', '#cfcfcf');
       document.documentElement.style.setProperty('--right-btn', '#34c759');
-      document.documentElement.style.backgroundColor = '#1c1c1e';
-      document.body.style.backgroundColor = '#1c1c1e';
-      leftBtn.style.backgroundColor = '#cfcfcf';
-      if (!runningSince) rightBtn.style.backgroundColor = '#34c759';
+      document.documentElement.style.setProperty('background-color', '#1c1c1e', 'important');
+      document.body.style.setProperty('background-color', '#1c1c1e', 'important');
+      leftBtn.style.setProperty('background-color', '#cfcfcf', 'important');
+      if (!runningSince) rightBtn.style.setProperty('background-color', '#34c759', 'important');
       bgColorPicker.value = '#1c1c1e';
       leftColorPicker.value = '#cfcfcf';
       rightColorPicker.value = '#34c759';
