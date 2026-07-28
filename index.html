@@ -8,11 +8,11 @@
   <meta name="apple-mobile-web-app-title" content="緒" />
   <meta name="application-name" content="緒" />
   <title>累積計時器</title>
-  <link rel="manifest" href="/manifest.json" />
-  <!-- Prefer explicit PNG icons for iOS home screen -->
-  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180.png">
-  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
-  <link rel="icon" type="image/png" sizes="512x512" href="/icons/icon-512.png">
+  <!-- Cache-busted manifest & icons to force clients to fetch newest resources -->
+  <link rel="manifest" href="/manifest.json?v=20260728v4" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180.png?v=20260728v4">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=20260728v4">
+  <link rel="icon" type="image/png" sizes="512x512" href="/icons/icon-512.png?v=20260728v4">
   <style>
     :root { --bg:#1c1c1e; --fg:#fff; --accent:#34c759; --danger:#ff3b30; --muted:#8e8e93; --left-btn:#cfcfcf; --right-btn:#34c759; }
     html,body { height:100%; margin:0; background:var(--bg); color:var(--fg); font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial; -webkit-font-smoothing:antialiased; }
@@ -143,10 +143,11 @@
       document.documentElement.style.setProperty('--bg', bg);
       document.documentElement.style.setProperty('--left-btn', left);
       document.documentElement.style.setProperty('--right-btn', right);
-      // also set inline styles for body and buttons to bypass some PWA caching issues
-      document.body.style.background = bg;
-      leftBtn.style.background = left;
-      rightBtn.style.background = right;
+      // also set inline styles for root/body and buttons to bypass some PWA caching issues
+      document.documentElement.style.backgroundColor = bg;
+      document.body.style.backgroundColor = bg;
+      leftBtn.style.backgroundColor = left;
+      rightBtn.style.backgroundColor = right;
       // update pickers
       try { bgColorPicker.value = bg; } catch(e){}
       try { leftColorPicker.value = left; } catch(e){}
@@ -244,12 +245,12 @@
         rightBtn.classList.remove('btn-start');
         rightBtn.classList.add('btn-stop');
         // stop state uses danger color
-        rightBtn.style.background = getComputedStyle(document.documentElement).getPropertyValue('--danger') || '#ff3b30';
+        rightBtn.style.backgroundColor = getComputedStyle(document.documentElement).getPropertyValue('--danger') || '#ff3b30';
       } else {
         rightBtn.textContent = '開始';
         rightBtn.classList.remove('btn-stop');
         rightBtn.classList.add('btn-start');
-        rightBtn.style.background = rightColor;
+        rightBtn.style.backgroundColor = rightColor;
       }
 
       // Left button: 分圈 (running) / 重置 (stopped & has time) / disabled (stopped & zero)
@@ -258,19 +259,19 @@
         leftBtn.classList.remove('btn-disabled');
         leftBtn.classList.add('btn-lap');
         leftBtn.disabled = false;
-        leftBtn.style.background = leftColor;
+        leftBtn.style.backgroundColor = leftColor;
       } else {
         if (accSeconds > 0) {
           leftBtn.textContent = '重置';
           leftBtn.classList.remove('btn-disabled');
           leftBtn.classList.add('btn-reset');
           leftBtn.disabled = false;
-          leftBtn.style.background = leftColor;
+          leftBtn.style.backgroundColor = leftColor;
         } else {
           leftBtn.textContent = '分圈';
           leftBtn.classList.add('btn-disabled');
           leftBtn.disabled = true;
-          leftBtn.style.background = leftColor;
+          leftBtn.style.backgroundColor = leftColor;
         }
       }
     }
@@ -353,10 +354,11 @@
       document.documentElement.style.setProperty('--left-btn', left);
       document.documentElement.style.setProperty('--right-btn', right);
       // apply inline styles as well to ensure PWA instances update
-      document.body.style.background = bg;
-      leftBtn.style.background = left;
+      document.documentElement.style.backgroundColor = bg;
+      document.body.style.backgroundColor = bg;
+      leftBtn.style.backgroundColor = left;
       // only set rightBtn background if not running (stop uses danger color)
-      if (!runningSince) rightBtn.style.background = right;
+      if (!runningSince) rightBtn.style.backgroundColor = right;
       modalBackdrop.style.display = 'none';
       updateButtons();
     });
@@ -367,9 +369,10 @@
       document.documentElement.style.setProperty('--bg', '#1c1c1e');
       document.documentElement.style.setProperty('--left-btn', '#cfcfcf');
       document.documentElement.style.setProperty('--right-btn', '#34c759');
-      document.body.style.background = '#1c1c1e';
-      leftBtn.style.background = '#cfcfcf';
-      if (!runningSince) rightBtn.style.background = '#34c759';
+      document.documentElement.style.backgroundColor = '#1c1c1e';
+      document.body.style.backgroundColor = '#1c1c1e';
+      leftBtn.style.backgroundColor = '#cfcfcf';
+      if (!runningSince) rightBtn.style.backgroundColor = '#34c759';
       bgColorPicker.value = '#1c1c1e';
       leftColorPicker.value = '#cfcfcf';
       rightColorPicker.value = '#34c759';
