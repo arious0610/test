@@ -13,6 +13,41 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180.png?v=20260728v4">
   <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=20260728v4">
   <link rel="icon" type="image/png" sizes="512x512" href="/icons/icon-512.png?v=20260728v4">
+
+  <!-- Inline pre-apply to ensure PWA / home-screen instances pick up stored colors as early as possible -->
+  <script>
+    (function(){
+      try {
+        const bg = localStorage.getItem('bgColor');
+        const left = localStorage.getItem('leftButtonColor');
+        const right = localStorage.getItem('rightButtonColor');
+        if (bg) {
+          document.documentElement.style.setProperty('--bg', bg);
+          document.documentElement.style.setProperty('background-color', bg, 'important');
+          if (document.body) document.body.style.setProperty('background-color', bg, 'important');
+        }
+        if (left) document.documentElement.style.setProperty('--left-btn', left);
+        if (right) document.documentElement.style.setProperty('--right-btn', right);
+
+        function applyButtons() {
+          var lb = document.getElementById('leftBtn');
+          var rb = document.getElementById('rightBtn');
+          if (lb && left) lb.style.setProperty('background-color', left, 'important');
+          if (rb && right) rb.style.setProperty('background-color', right, 'important');
+        }
+
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', applyButtons);
+        } else {
+          applyButtons();
+        }
+      } catch (e) {
+        // fail silently
+        console && console.warn && console.warn('pre-apply colors failed', e);
+      }
+    })();
+  </script>
+
   <style>
     :root { --bg:#1c1c1e; --fg:#fff; --accent:#34c759; --danger:#ff3b30; --muted:#8e8e93; --left-btn:#cfcfcf; --right-btn:#34c759; }
     html,body { height:100%; margin:0; background:var(--bg); color:var(--fg); font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial; -webkit-font-smoothing:antialiased; }
