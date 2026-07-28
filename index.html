@@ -14,7 +14,29 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=20260728v4">
   <link rel="icon" type="image/png" sizes="512x512" href="/icons/icon-512.png?v=20260728v4">
 
-  <!-- Inline pre-apply to ensure PWA / home-screen instances pick up stored colors as early as possible -->
+  <!-- Very-early inline injection: create an inline <style> with !important rules built from localStorage so PWA home-screen picks them up on first paint -->
+  <script>
+    (function(){
+      try {
+        const bg = localStorage.getItem('bgColor');
+        const left = localStorage.getItem('leftButtonColor');
+        const right = localStorage.getItem('rightButtonColor');
+        if (!bg && !left && !right) return;
+        let css = '';
+        if (bg) css += 'html,body,.wrap{background-color: ' + bg + ' !important; }';
+        if (left) css += '#leftBtn, .btn-lap, .btn-reset{background-color: ' + left + ' !important; color: #000 !important; }';
+        if (right) css += '#rightBtn, .btn-start{background-color: ' + right + ' !important; }';
+        const s = document.createElement('style');
+        s.id = 'precolor-inline-injected';
+        s.innerHTML = css;
+        document.head.appendChild(s);
+      } catch (e) {
+        console && console.warn && console.warn('pre-inject failed', e);
+      }
+    })();
+  </script>
+
+  <!-- Inline pre-apply to ensure PWA / home-screen instances pick up stored colors as early as possible (keeps existing approach) -->
   <script>
     (function(){
       try {
