@@ -9,7 +9,10 @@
   <meta name="application-name" content="緒" />
   <title>累積計時器</title>
   <link rel="manifest" href="/manifest.json" />
-  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.svg">
+  <!-- Prefer explicit PNG icons for iOS home screen -->
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="/icons/icon-512.png">
   <style>
     :root { --bg:#1c1c1e; --fg:#fff; --accent:#34c759; --danger:#ff3b30; --muted:#8e8e93; --left-btn:#cfcfcf; --right-btn:#34c759; }
     html,body { height:100%; margin:0; background:var(--bg); color:var(--fg); font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial; -webkit-font-smoothing:antialiased; }
